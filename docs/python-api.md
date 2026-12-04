@@ -41,7 +41,7 @@ open("ld.svg", "w", encoding="utf-8").write(h.ld_svg(ld))  # D′ and Wn heatmap
 
 # Families
 classical = ["A", "C", "B", "DRB1", "DQA1", "DQB1", "DPA1", "DPB1"]
-fam = h.read_family_table("examples/families/validated.csv", mac_codes=mac, loci=classical)
+fam = h.read_family_table("examples/families/validated.dat", mac_codes=mac, loci=classical)
 flags = h.audit_families(fam, nom, "2f")             # check these first
 phases = h.phase_families(fam, nom, "2f")
 for p in phases:

@@ -121,7 +121,7 @@ jobs:
           "$BIN/hlahaplotools" download-data --skip-mac --data-dir data
           "$BIN/hlahaplotools" estimate examples/population/population.dat \
             --loci A:2f,C:2f,B:2f,DRB1:2f,DQB1:2f --data-dir data -o out/population
-          "$BIN/hlahaplotools" families examples/families/validated.csv \
+          "$BIN/hlahaplotools" families examples/families/validated.dat \
             --loci A:2f,C:2f,B:2f,DRB1:2f,DQB1:2f --data-dir data -o out/families
           head -3 out/population/hfs.dat
 

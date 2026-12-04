@@ -121,7 +121,7 @@ jobs:
           "$BIN/hlahaplotools" download-data --skip-mac --data-dir data
           curl -sfLO https://raw.githubusercontent.com/DKMS/Hapl-o-Mat/master/examplePopulations/populationData_b.glc
           "$BIN/hlahaplotools" estimate populationData_b.glc --loci A:g,C:g,B:g,DRB1:g,DQB1:g,DPB1:g --data-dir data -o out/example
-          "$BIN/hlahaplotools" families examples/families/validated.csv \
+          "$BIN/hlahaplotools" families examples/families/validated.dat \
             --loci A:2f,C:2f,B:2f,DRB1:2f,DQB1:2f --data-dir data -o out/families
 
   publish:
