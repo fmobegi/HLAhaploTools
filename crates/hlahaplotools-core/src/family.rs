@@ -29,6 +29,7 @@ use crate::estimate::{
     EmOptions, Estimate, LocusGeno, Resolved, ResolvedSample, WILD, estimate_resolved,
     resolve_dataset,
 };
+use crate::fill::{drb_partner, first_field};
 use crate::intern::{AlleleId, AlleleTable};
 use crate::nomenclature::Nomenclature;
 use crate::parse::{ParseOptions, TableIds, read_table, read_table_file};
@@ -840,6 +841,7 @@ pub(crate) fn phase_one(
             result[p].push(pl);
         }
     }
+    phase_drb345_by_drb1(&mut result, &models, &best, &ds.loci, codes);
 
     // Name the four haplotypes.
     let allele = |l: usize, c: u32| {
@@ -949,6 +951,94 @@ pub(crate) fn phase_one(
         status,
         notes,
         parents: result,
+    }
+}
+
+/// DRB3, DRB4 and DRB5 travel with DRB1: a haplotype's DRB1 group says which of
+/// the three genes it carries. Where the family phased DRB1 but not one of
+/// these genes (e.g. parents and child all carry one DRB5 copy), use that.
+/// Alleles the family already decided are never changed, and a gene whose
+/// typing contradicts DRB1 (typing error or rare haplotype) is left as it was.
+/// Does nothing without DRB1, or without the absent-gene placeholder `NNNN`
+/// (the DRB1 rules were switched off).
+fn phase_drb345_by_drb1(
+    result: &mut [Vec<ParentLocus>; 2],
+    models: &[LocusModel],
+    best: &[Vec<u8>],
+    loci: &[String],
+    codes: &AlleleTable,
+) {
+    let Some(drb1) = loci.iter().position(|l| l.eq_ignore_ascii_case("DRB1")) else {
+        return;
+    };
+    for (l, locus) in loci.iter().enumerate() {
+        let gene = locus.to_ascii_uppercase();
+        if !matches!(gene.as_str(), "DRB3" | "DRB4" | "DRB5") {
+            continue;
+        }
+        let Some(absent) = codes.get(&format!("{locus}*NNNN")).map(|a| a.0) else {
+            continue;
+        };
+        // Per parent and haplotype: does it carry this gene? None if DRB1 is unknown.
+        let carries: [[Option<bool>; 2]; 2] = std::array::from_fn(|p| {
+            let (x, y) = match result[p][drb1] {
+                ParentLocus::Phased(x, y) => (x, y),
+                _ => (WILD, WILD),
+            };
+            [x, y].map(|c| {
+                (c != WILD)
+                    .then(|| first_field(codes.name(AlleleId(c))))
+                    .flatten()
+                    .map(|f| drb_partner(f) == Some(gene.as_str()))
+            })
+        });
+        let allowed = |v: u32, carried: Option<bool>| match carried {
+            Some(true) => v != absent,
+            Some(false) => v == absent || v == WILD,
+            None => true,
+        };
+        // The parental pairs that fit both the children and DRB1.
+        let mut left: [BTreeSet<(u32, u32)>; 2] = Default::default();
+        for a in best {
+            for &q in models[l].consistent(a).flatten() {
+                let quad = models[l].quads[q];
+                let fits = (0..2).all(|p| {
+                    allowed(quad[p].0, carries[p][0]) && allowed(quad[p].1, carries[p][1])
+                });
+                if fits {
+                    left[0].insert(quad[0]);
+                    left[1].insert(quad[1]);
+                }
+            }
+        }
+        for p in 0..2 {
+            if left[p].is_empty() {
+                continue; // typing contradicts DRB1, or the locus was not searched
+            }
+            let (x, y) = match result[p][l] {
+                ParentLocus::Phased(x, y) => (x, y),
+                _ => (WILD, WILD),
+            };
+            let decide = |old: u32, side: usize| {
+                if old != WILD {
+                    return old;
+                }
+                if carries[p][side] == Some(false) {
+                    return absent;
+                }
+                let mut values = left[p].iter().map(|q| if side == 0 { q.0 } else { q.1 });
+                let first = values.next().unwrap_or(WILD);
+                if values.all(|v| v == first) {
+                    first
+                } else {
+                    WILD
+                }
+            };
+            let new = (decide(x, 0), decide(y, 1));
+            if new != (WILD, WILD) {
+                result[p][l] = ParentLocus::Phased(new.0, new.1);
+            }
+        }
     }
 }
 
@@ -1392,6 +1482,33 @@ mod tests {
         let labels: Vec<String> = p.children.iter().map(ChildInheritance::labels).collect();
         assert_eq!(labels, ["AC", "BD"]);
         assert!(!p.notes.iter().any(|n| n.contains("identical")));
+    }
+
+    #[test]
+    fn drb345_phase_follows_drb1() {
+        // Father, mother and child all carry exactly one DRB5: on its own the
+        // locus cannot be phased, but DRB1*15 marks the haplotype that has it.
+        let (ds, ped) = load(
+            "family,member,DRB5_1,DRB5_2,DRB1_1,DRB1_2
+             f1,F,01:01,,15:01,04:01
+             f1,M,01:01,,15:01,07:01
+             f1,C1,01:01,,15:01,07:01
+",
+        );
+        let mut ds = ds;
+        crate::fill::fill_dataset(&mut ds, &crate::fill::FillOptions::default());
+        let nom = Nomenclature::default();
+        let phase = &phase_families(&ds, &ped, &nom, &as_is(&ds)).unwrap()[0];
+        assert_eq!(phase.status, PhaseStatus::Complete);
+        assert_eq!(
+            phase.haplotypes,
+            [
+                "DRB5*01:01~DRB1*15:01",
+                "DRB5*NNNN~DRB1*04:01",
+                "DRB5*NNNN~DRB1*07:01",
+                "DRB5*01:01~DRB1*15:01",
+            ]
+        );
     }
 
     #[test]

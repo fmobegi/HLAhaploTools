@@ -38,6 +38,25 @@ def two_field_alleles(nomenclature: Path, locus: str) -> list[str]:
     return out
 
 
+# DRB3, DRB4 and DRB5 are present only with certain DRB1 families.
+DRB345 = ("DRB3", "DRB4", "DRB5")
+DR_GENE = {"03": "DRB3", "11": "DRB3", "12": "DRB3", "13": "DRB3", "14": "DRB3"}
+DR_GENE |= {"04": "DRB4", "07": "DRB4", "09": "DRB4", "15": "DRB5", "16": "DRB5"}
+
+
+def gene_content(h: tuple[str, ...], loci: list[str]) -> tuple[str, ...]:
+    """Blank ("") the DRB3/4/5 genes the haplotype's DRB1 allele does not carry."""
+    if "DRB1" not in loci:
+        return h
+    gene = DR_GENE.get(h[loci.index("DRB1")].split("*")[1].split(":")[0])
+    return tuple("" if l in DRB345 and l != gene else a for l, a in zip(loci, h, strict=True))
+
+
+def hap_name(h, loci: list[str]) -> str:
+    """The haplotype as text; an absent gene is LOCUS*NNNN, as hlahaplotools writes it."""
+    return "~".join(a or f"{l}*NNNN" for l, a in zip(loci, h, strict=True))
+
+
 def make_haplotypes(rng: random.Random, alleles: dict[str, list[str]], loci: list[str], n_haps: int, n_alleles: int):
     """n_haps distinct haplotypes over a limited allele pool per locus, Zipf weights."""
     pool = {l: rng.sample(alleles[l], min(n_alleles, len(alleles[l]))) for l in loci}
@@ -46,7 +65,7 @@ def make_haplotypes(rng: random.Random, alleles: dict[str, list[str]], loci: lis
     haps: list[tuple[str, ...]] = []
     seen = set()
     while len(haps) < n_haps:
-        h = tuple(rng.choices(pool[l], weights[l])[0] for l in loci)
+        h = gene_content(tuple(rng.choices(pool[l], weights[l])[0] for l in loci), loci)
         if h not in seen:
             seen.add(h)
             haps.append(h)
@@ -114,10 +133,12 @@ def write_families(args, rng: random.Random, loci, haps, freqs, missing: dict[st
         if k not in ERROR_KINDS:
             raise SystemExit(f"unknown error kind {k!r}; use {', '.join(ERROR_KINDS)}")
     order = sorted(range(len(loci)), key=lambda i: GENOMIC_ORDER.index(loci[i]) if loci[i] in GENOMIC_ORDER else 99)
-    pool = {l: sorted({h[k] for h in haps}) for k, l in enumerate(loci)}
+    pool = {l: sorted({h[k] for h in haps} - {""}) for k, l in enumerate(loci)}
 
     def recombine(h1, h2):
         cut = rng.randint(1, len(order) - 1)  # crossover between two loci in chromosome order
+        while loci[order[cut - 1]] in DRB345:  # never between DRB3/4/5 and DRB1
+            cut = rng.randint(1, len(order) - 1)
         first = set(order[:cut])
         return tuple(h1[k] if k in first else h2[k] for k in range(len(loci)))
 
@@ -135,7 +156,7 @@ def write_families(args, rng: random.Random, loci, haps, freqs, missing: dict[st
             parents = {"F": rng.choices(haps, freqs, k=2), "M": rng.choices(haps, freqs, k=2)}
             members = []
             for role, (h1, h2) in parents.items():
-                truth.write(f"{fid}\t{role}\t{'~'.join(h1)}\t{'~'.join(h2)}\n")
+                truth.write(f"{fid}\t{role}\t{hap_name(h1, loci)}\t{hap_name(h2, loci)}\n")
                 if rng.random() >= args.missing_parent:
                     members.append((role, list(h1), list(h2)))
             for c in range(1, rng.randint(lo, hi) + 1):
@@ -156,7 +177,7 @@ def write_families(args, rng: random.Random, loci, haps, freqs, missing: dict[st
                 if planted == "duplicate_of_mother":
                     row = tuple(list(h) for h in parents["M"])
                 elif planted == "typo":
-                    k = rng.randrange(len(loci))
+                    k = rng.choice([i for i in range(len(loci)) if row[0][i]])
                     row[0][k] = rng.choice([a for a in pool[loci[k]] if a not in (row[0][k], row[1][k])])
                 if planted:
                     errors.write(f"{fid}\t{fid}/C{c}\t{planted}\n")
@@ -166,6 +187,8 @@ def write_families(args, rng: random.Random, loci, haps, freqs, missing: dict[st
                 for k, locus in enumerate(loci):
                     if rng.random() < missing.get(locus, 0.0):
                         cells += ["", ""]
+                    elif locus in DRB345:  # one cell per copy present, so a blank means no gene
+                        cells += ([a for a in (h1[k], h2[k]) if a] + ["", ""])[:2]
                     elif h1[k] == h2[k] and rng.random() < args.blank_homozygous:
                         cells += [h1[k], ""]
                     else:
@@ -237,7 +260,7 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     with (args.out / "truth.tsv").open("w") as f:
         for h, p in sorted(zip(haps, freqs, strict=True), key=lambda x: -x[1]):
-            f.write("~".join(h) + f"\t{p:.12f}\n")
+            f.write(hap_name(h, loci) + f"\t{p:.12f}\n")
 
     if args.format == "families":
         write_families(args, rng, loci, haps, freqs, missing)

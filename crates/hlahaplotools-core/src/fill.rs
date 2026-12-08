@@ -87,7 +87,7 @@ impl FillCount {
 }
 
 /// The DRB3/4/5 gene carried with a DRB1 first field, if any.
-fn drb_partner(drb1_first_field: &str) -> Option<&'static str> {
+pub(crate) fn drb_partner(drb1_first_field: &str) -> Option<&'static str> {
     match drb1_first_field {
         "03" | "11" | "12" | "13" | "14" => Some("DRB3"),
         "04" | "07" | "09" => Some("DRB4"),
@@ -97,7 +97,7 @@ fn drb_partner(drb1_first_field: &str) -> Option<&'static str> {
 }
 
 /// DRB1 first field of an allele name: `DRB1*13:02` -> `13`.
-fn first_field(name: &str) -> Option<&str> {
+pub(crate) fn first_field(name: &str) -> Option<&str> {
     let typing = name.split_once('*')?.1;
     let f = typing.split(':').next()?;
     (f.len() >= 2 && f.bytes().take(2).all(|b| b.is_ascii_digit())).then(|| &f[..2])

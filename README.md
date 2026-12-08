@@ -106,6 +106,8 @@ Hapl-o-Mat's [examplePopulations](https://github.com/DKMS/Hapl-o-Mat/tree/master
 | `examples/population/population.dat` | 1,000 simulated people at A, C, B, DRB1 and DQB1, 92 of them untyped at DQB1 | `hlahaplotools estimate examples/population/population.dat --loci A:2f,C:2f,B:2f,DRB1:2f,DQB1:2f -o results/population` |
 | `examples/population/truth.tsv` | The haplotypes the simulation was drawn from, for checking an estimate | |
 | `examples/families/typing.dat` | Three families (Family1 to Family3); in Family3 the child C1's typing is a copy of the mother's, which the pedigree audit flags | `hlahaplotools families examples/families/typing.dat --loci A:2f,C:2f,B:2f,DRB1:2f,DQB1:2f -o results/audit` |
+| `examples/simulated_families/families.dat` | 100 simulated families (430 people) at 18 MHC loci including MICA, MICB and HLA-E, -F, -G, -H and -J, with untyped parents and loci and planted pedigree problems | `hlahaplotools families examples/simulated_families/families.dat --loci F:2f,G:2f,H:2f,A:2f,J:2f,E:2f,C:2f,B:2f,MICA:2f,MICB:2f,DRB5:2f,DRB4:2f,DRB3:2f,DRB1:2f,DQA1:2f,DQB1:2f,DPA1:2f,DPB1:2f -o results/simulated` |
+| `examples/simulated_families/truth_founders.tsv`, `truth_errors.tsv` | The true parental haplotypes and the planted problems, for scoring with `scripts/validate_simulated_families.py` | |
 
 Each command writes one folder:
 

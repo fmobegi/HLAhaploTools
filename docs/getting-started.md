@@ -73,7 +73,7 @@ The format is taken from the extension (and, for `.xml`/`.hml`, the content); `-
 
 - **Missing typings** (empty, `-`, `.`, `NA`, `N/A`, `?`) are allowed. A locus with neither allele typed is *untyped* and is used as such in the estimate.
 - **A blank second allele** is read as homozygous, the usual reporting convention; `--half-typed unknown` keeps it unknown instead (*half-typed*).
-- **DRB3, DRB4 and DRB5** are filled from the DRB1 typing: a gene copy that the DRB1 group cannot carry becomes the absent-gene code `DRBx*NNNN`, and a single allele is read as one or two copies as DRB1 implies. `--no-drb345` turns this off. Every fill is counted per locus on screen and in `run.json`.
+- **DRB3, DRB4 and DRB5** are filled from the DRB1 typing: a gene copy that the DRB1 group cannot carry becomes the absent-gene code `DRBx*NNNN`, and a single allele is read as one or two copies as DRB1 implies. `--no-drb345` turns this off. Every fill is counted per locus on screen and in `run.json`. In family phasing, the DRB1 phase also places these genes where the family's DRB3/4/5 typings alone cannot, for example when parents and child all carry one DRB5 copy.
 - **Ambiguity** is kept in full: allele lists, genotype lists, MAC codes and groups are weighed by the EM, never resolved by hand. Phased GL strings (`~`) are read without their phase.
 - **Serological antigens and pre-2010 names** (`B*62`, `A*0201`) leave the person out by default, with a message; `--serology` and `--v2-names` read them.
 - **Conflicts**: if the same person and locus appear twice with different results, the locus is left untyped and listed.

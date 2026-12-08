@@ -22,6 +22,33 @@ uv run python scripts/benchmark.py pack --out runs/run1 --real COHORT.dat   # ru
 | `validate_em_segregation.py`   | Every tool's EM on unrelated founders, scored against pedigree-derived haplotype pairs |
 | `validate_audit.py`            | Pedigree checks on simulated families with planted problems                           |
 | `simulate.py`                  | Simulated populations or families with known haplotype frequencies                    |
+| `compare_haplobserve.py`       | Family phasing against HaplObserve on the simulated families                          |
+| `validate_simulated_families.py` | Family phasing and checks scored against simulated families with known haplotypes   |
+
+## Simulated families at 18 MHC loci
+
+`examples/simulated_families/` can be shared and checked by anyone, unlike a clinical family cohort. Its haplotypes are random combinations of real allele names, with DRB3, DRB4 and DRB5 following DRB1; it has no real linkage disequilibrium and no real people. It was made with:
+
+```bash
+uv run python scripts/simulate.py out/ --format families --samples 100 --children 1-4     --loci F,G,H,A,J,E,C,B,MICA,MICB,DRB5,DRB4,DRB3,DRB1,DQA1,DQB1,DPA1,DPB1     --missing F:0.05,G:0.05,H:0.05,J:0.2,E:0.05,MICA:0.05,MICB:0.05 --missing-parent 0.15     --errors recombinant:0.03,typo:0.01,other_father:0.02 --blank-homozygous 0.3 --seed 18
+```
+
+Phase and score it:
+
+```bash
+hlahaplotools families examples/simulated_families/families.dat     --loci F:2f,G:2f,H:2f,A:2f,J:2f,E:2f,C:2f,B:2f,MICA:2f,MICB:2f,DRB5:2f,DRB4:2f,DRB3:2f,DRB1:2f,DQA1:2f,DQB1:2f,DPA1:2f,DPB1:2f -o results/simulated
+uv run python scripts/validate_simulated_families.py examples/simulated_families/families.dat     examples/simulated_families/truth_founders.tsv examples/simulated_families/truth_errors.tsv results/simulated
+```
+
+In the 83 families without a planted problem every assigned parental allele is correct. Some planted problems cannot be seen from the typings, for example a recombinant only child, and those families can carry wrong parental haplotypes without a flag.
+
+To compare the family phasing with [HaplObserve](https://github.com/ihiw/haplObserve), unpack one of its releases into `reference/haplObserve` (it needs Java) and run:
+
+```bash
+uv run python scripts/compare_haplobserve.py examples/simulated_families --out bench/haplobserve
+```
+
+HaplObserve works on families with both parents and at least one child, at the classical loci, so both tools get those 75 families at the eleven classical loci. In the families without a planted problem neither assigns a wrong allele; HaplObserve assigns all 2,248 and HLAhaploTools leaves 4 unassigned (DQA1 in one family where parents and children all carry the same two alleles). In those with a planted problem HLAhaploTools gets 297 right and 5 wrong with 78 unassigned, HaplObserve 346 right and 22 wrong with 14 unassigned.
 
 ## Validating against families
 
