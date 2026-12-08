@@ -13,8 +13,11 @@ authors:
     affiliation: "PathWest Laboratory Medicine WA; The University of Western Australia"
 version: "0.1.0-rc4"
 date-released: "2026-12-08"
-doi: "10.5281/zenodo.23906129"
+doi: "10.5281/zenodo.24961958"
 identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24961958"
+    description: "This version (0.1.0-rc4)"
   - type: doi
     value: "10.5281/zenodo.23906129"
     description: "All versions (resolves to the latest)"
