@@ -241,7 +241,7 @@ Maintenance and future developments will be led by Fredrick M. Mobegi. Feel free
 
 A manuscript describing HLAhaploTools is in preparation. Until it is published, please cite the version you used, archived on Zenodo:
 
-> Mobegi FM. HLAhaploTools (version 0.1.0). Zenodo; 2026. [doi:10.5281/zenodo.23906129](https://doi.org/10.5281/zenodo.23906129)
+> Mobegi FM. HLAhaploTools (version 0.1.0). Zenodo; 2026. [doi:10.5281/zenodo.24962153](https://doi.org/10.5281/zenodo.24962153)
 
 Report the IPD-IMGT/HLA release and MAC table date recorded in `run.json`. Please also cite the original [Hapl-o-Mat](https://pmc.ncbi.nlm.nih.gov/articles/PMC5450239/) paper for the EM algorithm and the data preprocessing methods that HLAhaploTools reimplements.
 
